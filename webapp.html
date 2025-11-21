@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prezentatsiya Bot</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px 20px;
+            text-align: center;
+            color: white;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .content {
+            padding: 30px 20px;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .submit-btn:active {
+            transform: scale(0.98);
+        }
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .alert-error {
+            background: #fee;
+            color: #c33;
+            border-left: 4px solid #c33;
+        }
+        .alert-success {
+            background: #efe;
+            color: #3c3;
+            border-left: 4px solid #3c3;
+        }
+        .hidden {
+            display: none;
+        }
+        .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="icon">🎨</div>
+            <h1>Prezentatsiya Bot</h1>
+            <p>Ro'yxatdan o'ting yoki tizimga kiring</p>
+        </div>
+        
+        <div class="content">
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="switchMode('register')">📝 Ro'yxatdan o'tish</button>
+                <button class="mode-btn" onclick="switchMode('login')">🔑 Kirish</button>
+            </div>
+            
+            <div id="alertBox" class="alert hidden"></div>
+            
+            <!-- Registration Form -->
+            <div id="registerForm">
+                <div class="form-group">
+                    <label>👤 To'liq ismingiz</label>
+                    <input type="text" id="reg_fullname" placeholder="Alisher Navoiy" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📧 Gmail manzilingiz</label>
+                    <input type="email" id="reg_gmail" placeholder="example@gmail.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📱 Telefon raqamingiz</label>
+                    <input type="tel" id="reg_phone" placeholder="+998901234567" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>🎂 Yoshingiz</label>
+                    <input type="number" id="reg_age" placeholder="25" min="10" max="100" required>
+                </div>
+                
+                <button class="submit-btn" onclick="handleRegister()">
+                    ✅ Ro'yxatdan o'tish
+                </button>
+            </div>
+            
+            <!-- Login Form -->
+            <div id="loginForm" class="hidden">
+                <div class="form-group">
+                    <label>📧 Gmail manzilingiz</label>
+                    <input type="email" id="login_gmail" placeholder="example@gmail.com" required>
+                </div>
+                
+                <button class="submit-btn" onclick="handleLogin()">
+                    🔓 Kirish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        function switchMode(mode) {
+            const registerForm = document.getElementById('registerForm');
+            const loginForm = document.getElementById('loginForm');
+            const buttons = document.querySelectorAll('.mode-btn');
+            
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            if (mode === 'register') {
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                buttons[0].classList.add('active');
+            } else {
+                registerForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                buttons[1].classList.add('active');
+            }
+            
+            hideAlert();
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.textContent = message;
+            alertBox.className = `alert alert-${type}`;
+        }
+
+        function hideAlert() {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = 'alert hidden';
+        }
+
+        function handleRegister() {
+            hideAlert();
+            
+            const fullName = document.getElementById('reg_fullname').value.trim();
+            const gmail = document.getElementById('reg_gmail').value.trim().toLowerCase();
+            const phone = document.getElementById('reg_phone').value.trim().replace(/\s/g, '');
+            const age = parseInt(document.getElementById('reg_age').value);
+            
+            // Validatsiya
+            if (fullName.length < 3) {
+                showAlert("Ism kamida 3 ta belgidan iborat bo'lishi kerak", 'error');
+                return;
+            }
+            
+            const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+            if (!gmailRegex.test(gmail)) {
+                showAlert("Faqat Gmail manzili kiriting (example@gmail.com)", 'error');
+                return;
+            }
+            
+            const phoneRegex = /^\+?998[0-9]{9}$/;
+            if (!phoneRegex.test(phone)) {
+                showAlert("To'g'ri telefon raqam kiriting (+998901234567)", 'error');
+                return;
+            }
+            
+            if (isNaN(age) || age < 10 || age > 100) {
+                showAlert("Yoshingizni to'g'ri kiriting (10-100)", 'error');
+                return;
+            }
+            
+            const data = {
+                action: 'register',
+                full_name: fullName,
+                gmail: gmail,
+                phone_number: phone,
+                age: age
+            };
+            
+            tg.sendData(JSON.stringify(data));
+            showAlert("✅ Ma'lumotlar yuborildi! Bot javobini kuting...", 'success');
+            
+            setTimeout(() => {
+                tg.close();
+            }, 2000);
+        }
+
+        function handleLogin() {
+            hideAlert();
+            
+            const gmail = document.getElementById('login_gmail').value.trim().toLowerCase();
+            
+            const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+            if (!gmailRegex.test(gmail)) {
+                showAlert("To'g'ri Gmail manzilini kiriting", 'error');
+                return;
+            }
+            
+            const data = {
+                action: 'login',
+                gmail: gmail
+            };
+            
+            tg.sendData(JSON.stringify(data));
+            showAlert("✅ Kirish ma'lumotlari yuborildi!", 'success');
+            
+            setTimeout(() => {
+                tg.close();
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
